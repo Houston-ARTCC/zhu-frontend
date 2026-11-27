@@ -57,6 +57,8 @@ export const NewAnnouncementModal: React.FC<ModalProps> = ({ show, close }) => {
                             <>
                                 <ReactQuill
                                     {...field}
+                                    // Quill 2's semantic HTML saves every space as &nbsp;, so text never wraps.
+                                    useSemanticHTML={false}
                                     className={classNames({ error: errors.body })}
                                     modules={{
                                         toolbar: [

@@ -230,6 +230,8 @@ export const SessionForm: React.FC<FileSessionFormProps> = ({ editing = false, s
                             <>
                                 <ReactQuill
                                     {...field}
+                                    // Quill 2's semantic HTML saves every space as &nbsp;, so text never wraps.
+                                    useSemanticHTML={false}
                                     className={classNames({ error: errors.notes })}
                                     modules={{
                                         toolbar: [
