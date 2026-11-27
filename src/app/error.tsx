@@ -15,7 +15,8 @@ interface ErrorPageProps {
 
 const ErrorPage: React.FC<ErrorPageProps> = ({ error, reset }) => {
     useEffect(() => {
-        Sentry.captureException(error);
+        // Server errors are already reported by onRequestError, and arrive here with their message stripped.
+        if (!error.digest) Sentry.captureException(error);
     }, [error]);
 
     return (

@@ -10,6 +10,15 @@ interface NextFetchConfig extends RequestInit {
     };
 }
 
+// Racing instead of passing an AbortSignal keeps Next's per-render request memoization.
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Wrapper around `fetch` to access api.zhuartcc.org.
  *
@@ -37,7 +46,7 @@ export async function fetchApi<T extends Record<string, unknown> | unknown[]>(ro
         headers.append('Authorization', `Bearer ${session.accessToken}`);
     }
 
-    return fetch(`${process.env.NEXT_PUBLIC_API_URL}/api${route}`, { ...config, headers })
+    const request = fetch(`${process.env.NEXT_PUBLIC_API_URL}/api${route}`, { ...config, headers })
         .then(async (resp) => {
             if (!resp.ok) {
                 // A throw here would land on global-error, where SessionGuard can't recover the session.
@@ -60,4 +69,7 @@ export async function fetchApi<T extends Record<string, unknown> | unknown[]>(ro
 
             return undefined;
         });
+
+    // Reads give up before Cloudflare's 100-second origin timeout; writes may be slow uploads.
+    return (config?.method ?? 'GET') === 'GET' ? withTimeout(request, 15_000, `${route} timed out`) : request;
 }
