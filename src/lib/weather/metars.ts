@@ -32,6 +32,7 @@ export function flightRules(raw: string): Metar['flight_rules'] {
 }
 
 export async function getMetars(): Promise<Metar[]> {
+    // Read at build time: /map is prerendered.
     const stations = process.env.POSITION_PREFIXES?.split(',').map((prefix) => `K${prefix}`);
     if (!stations) return [];
 
